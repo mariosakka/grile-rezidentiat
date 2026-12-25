@@ -54,7 +54,7 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
 let prog=load(KEY)||{};           // antrenament: prog[id]={k:[chei],ok}
 let ex=load(XKEY);                // simulare: {n,ans:{id:[chei]},left,idx,done}
-let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw0=0,paused=false,chap='',peek=0; // peek = id-ul grilei cu răspunsul arătat fără rezolvare (nu intră în progres)
+let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw=0,paused=false,chap='',peek=0; // peek = id-ul grilei cu răspunsul arătat fără rezolvare (nu intră în progres)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const same=(a,b)=>[...a].sort().join()==[...b].sort().join();
@@ -99,7 +99,7 @@ function start(m){
  if(m=='wrong')l=l.filter(i=>prog[i]&&!prog[i].ok);
  if(m=='new')l=l.filter(i=>!prog[i]);
  if(m=='shuffle')for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
- mode='train';peek=0;queue=l;idx=0;sw0=Date.now();show();
+ mode='train';peek=0;queue=l;idx=0;sw=0;show();
 }
 function newExam(n){
  if(ex&&!ex.done&&!confirm(`Simularea ${ex.n} nu e predată. O abandonezi și începi alta?`))return;
@@ -135,7 +135,7 @@ function show(){
  if(done)feedback(q,draft);
  if(exm){clock(ex.left);if(!done)tick=setInterval(()=>{ex.left--;clock(ex.left);if(ex.left%5==0)store(XKEY,ex);if(ex.left<=0)submit(true)},1000)}
  else if(timed){if(!done){left=PACE;run()}}
- else{const f=()=>clock((Date.now()-sw0)/1000);f();tick=setInterval(f,1000)}
+ else{clock(sw);if(!done)tick=setInterval(()=>clock(++sw),1000)} // timpul stă cât e afișat răspunsul
 }
 function mapClass(i){const k=ex.ans[i]||[];if(!ex.done)return k.length?'an':'';const p=points(byId[i],k),m=byId[i].type=='single'?4:5;return p==m?'g5':p?'gp':'g0'}
 function clock(s){const e=$('#t');if(e){e.textContent='⏱ '+fmt(s);e.className='timer'+((timed&&s<=10)||(mode=='exam'&&!ex.done&&s<=600)?' low':'')}}
@@ -146,12 +146,12 @@ function pick(){
  if(mode=='exam'){const i=queue[idx];if(draft.length)ex.ans[i]=draft;else delete ex.ans[i];store(XKEY,ex);const b=document.querySelectorAll('.map button')[idx];b.className=mapClass(i)+' cur'}
 }
 function go(d){peek=0;idx+=d;show()}
-function reveal(){peek=queue[idx];show();$('#fb').scrollIntoView({block:'nearest'})}
+function reveal(){peek=queue[idx];show();if(timed)clock(left);$('#fb').scrollIntoView({block:'nearest'})}
 function resetQ(){peek=0;delete prog[queue[idx]];store(KEY,prog);show()}
 function check(timeout){
  const q=byId[queue[idx]];
  if(!timeout&&!draft.length){$('#fb').innerHTML='<p class="note">Alege cel puțin o variantă.</p>';return}
- prog[q.id]={k:draft,ok:same(draft,q.answer)};store(KEY,prog);show();
+ prog[q.id]={k:draft,ok:same(draft,q.answer)};store(KEY,prog);show();if(timed)clock(left);
  if(timeout)$('#fb').insertAdjacentHTML('afterbegin','<p class="note">⏱ Timpul a expirat.</p>');
  if(queue.every(i=>prog[i])){const r=queue.filter(i=>prog[i].ok).length;$('#fb').insertAdjacentHTML('afterbegin',`<p class="note">🏁 Ai terminat: ${r} corecte din ${queue.length}.</p>`)}
  $('#fb').scrollIntoView({block:'nearest'});
