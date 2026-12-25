@@ -43,6 +43,12 @@ select{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:2p
 .map button{padding:5px 0;font-size:14px;font-weight:400;border-color:var(--bd);color:var(--tx)}
 .map .an{background:#deecf9;border-color:var(--ac)}.map .cur{outline:3px solid var(--ac)}
 .map .g5{background:var(--okbg);border-color:var(--ok)}.map .gp{background:var(--warnbg);border-color:#f7c948}.map .g0{background:var(--badbg);border-color:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:14px;padding:9px 22px 9px 14px;border:1px solid var(--bd);border-radius:99px;cursor:pointer;text-align:left;font-weight:600;line-height:1.3}
+.pill small{display:block;font-weight:400;color:var(--mut)}
+.pill input{appearance:none;flex:none;width:46px;height:26px;margin:0;border-radius:99px;background:radial-gradient(circle,#fff 9px,transparent 10px) -10px 0/46px 26px no-repeat #767676;cursor:pointer;transition:background-position .15s}
+.pill input:checked{background-color:var(--ac);background-position:10px 0}
+.pill:has(:checked){border-color:var(--ac);background:#deecf9}
+.pill input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 #fb{scroll-margin:150px 0 100px}
 @media(max-width:600px){body{font-size:16px}h2.q{font-size:19px}.wrap{padding:20px 14px 150px}.nav{padding:8px;gap:6px}.nav button{padding:8px 11px}.top .in{padding:8px 14px}.opt{padding:11px 12px}}
 </style></head><body>
@@ -53,7 +59,7 @@ const KEY='rezi-progres',XKEY='rezi-simulare',PACE=72,EXAM=4*3600; // 4 ore / 20
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
 let prog=load(KEY)||{};           // antrenament: prog[id]={k:[chei],ok}
-let ex=load(XKEY);                // simulare: {n,ans:{id:[chei]},left,idx,done}
+let ex=load(XKEY);                // simulare: {n,ans:{id:[chei]},left,idx,done}; cele aleatorii au și ids:[id], ord:{id:'CADBE'}
 let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw=0,paused=false,chap='',peek=0; // peek = id-ul grilei cu răspunsul arătat fără rezolvare (nu intră în progres)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -68,29 +74,47 @@ function points(q,k){
 }
 console.assert(points({type:'multi',answer:['A','C'],options:[...'ABCDE'].map(key=>({key}))},['A','B'])==3,'exemplul din instrucțiunile oficiale: AC corect, AB marcat = 3p');
 
-const examIds=n=>ALL.filter(q=>q.sim==n).sort((a,b)=>(a.type=='multi')-(b.type=='multi')||a.id-b.id).map(q=>q.id);
-const comp=n=>{const s=ALL.filter(q=>q.sim==n),cs=s.filter(q=>q.type=='single').length,cm=s.length-cs;return {cs,cm,max:cs*4+cm*5}};
+const shuf=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
+const simIds=n=>ALL.filter(q=>q.sim==n).sort((a,b)=>(a.type=='multi')-(b.type=='multi')||a.id-b.id).map(q=>q.id);
+const examIds=()=>ex.ids?ex.ids.filter(i=>byId[i]):simIds(ex.n);
+const comp=ids=>{const cs=ids.filter(i=>byId[i].type=='single').length,cm=ids.length-cs;return {cs,cm,max:cs*4+cm*5}};
+const SIMS=[...new Set(ALL.map(q=>q.sim).filter(Boolean))].sort();
+// Simulare aleatorie: ia tiparul unei simulări fixe (câte CS și CM din fiecare capitol) și trage alte grile din toată banca.
+function randomExam(){
+ const bag={},kind=q=>q.type+'|'+q.book+'|'+q.chapter;
+ shuf([...ALL]).forEach(q=>(bag[kind(q)]??=[]).push(q.id));
+ const picked=simIds(shuf([...SIMS])[0]).map(i=>bag[kind(byId[i])].pop()),of=t=>shuf(picked.filter(i=>byId[i].type==t));
+ const ids=[...of('single'),...of('multi')];
+ return {ids,ord:Object.fromEntries(ids.map(i=>[i,shuf([...'ABCDE']).join('')]))};
+}
+// Grila cu variantele în ordinea simulării; răspunsurile se salvează cu literele afișate.
+function view(i){
+ const q=byId[i],o=mode=='exam'&&ex.ord?.[i];if(!o)return q;
+ return {...q,options:[...o].map((k,n)=>({key:'ABCDE'[n],text:q.options.find(x=>x.key==k).text})),answer:[...'ABCDE'].filter((_,n)=>q.answer.includes(o[n]))};
+}
 const pool=()=>ALL.filter(q=>!chap||(chap.startsWith('#')?q.book==chap.slice(1):q.book+'|'+q.chapter==chap));
 
 function home(){
  clearInterval(tick);mode='';queue=[];
  const p=pool(),done=p.filter(q=>prog[q.id]),wrong=done.filter(q=>!prog[q.id].ok).length;
- const books=[...new Set(ALL.map(q=>q.book))],sims=[...new Set(ALL.map(q=>q.sim).filter(Boolean))].sort();
+ const books=[...new Set(ALL.map(q=>q.book))];
  $('#app').innerHTML=`<div class="wrap home"><h2>${esc(document.title)}</h2>
  <p class="stat">${ALL.length} de grile · ${ALL.filter(q=>q.type=='single').length} complement simplu · ${ALL.filter(q=>q.type=='multi').length} complement multiplu</p>
  <h3>Antrenament</h3>
  <p><select id="chap" aria-label="Capitol" onchange="chap=this.value;home()"><option value="">Toate capitolele</option>${books.map(b=>`<optgroup label="${esc(b)}"><option value="#${esc(b)}">${esc(b)} – tot</option>${[...new Set(ALL.filter(q=>q.book==b).map(q=>q.chapter))].map(c=>`<option value="${esc(b+'|'+c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('')}</select></p>
  <p class="stat">${p.length} grile · rezolvate ${done.length} · corecte ${done.length-wrong} · greșite ${wrong}</p>
- <p><label><input type="checkbox" id="timed"> Contra cronometru (${PACE} s pe grilă, ritmul de la examen)</label></p>
+ <p><label class="pill"><input type="checkbox" role="switch" id="timed"><span>⏱ Contra cronometru<small>${PACE} s pe grilă, ritmul de la examen</small></span></label></p>
  <div class="btns"><button class="primary" onclick="start('all')">Toate</button>
  <button onclick="start('new')" ${p.length>done.length?'':'disabled'}>Nerezolvate (${p.length-done.length})</button>
  <button onclick="start('wrong')" ${wrong?'':'disabled'}>Doar greșite (${wrong})</button>
  <button onclick="start('shuffle')">Amestecate</button>
  <button onclick="resetAll()">Șterge progresul</button></div>
  <h3>Simulare de examen</h3>
- <p class="stat">${(c=>`${c.cs} CS + ${c.cm} CM · 4 ore · maximum ${c.max} de puncte`)(comp(sims[0]))} · răspunsurile se văd după predare</p>
- <div class="btns">${ex&&!ex.done?`<button class="primary" onclick="exam()">Continuă simularea ${ex.n} (${fmt(ex.left)} rămase)</button>`:''}${ex&&ex.done?`<button onclick="exam()">Vezi rezultatul simulării ${ex.n}</button>`:''}
- ${sims.map(n=>`<button onclick="newExam(${n})">Simularea ${n}</button>`).join('')}</div></div>`;
+ <p class="stat">${(c=>`${c.cs} CS + ${c.cm} CM · 4 ore · maximum ${c.max} de puncte`)(comp(simIds(SIMS[0])))} · răspunsurile se văd după predare</p>
+ <p class="stat">Simularea aleatorie alege de fiecare dată alte grile din toate cele ${ALL.length}, cu întrebările și variantele amestecate.</p>
+ <div class="btns">${ex&&!ex.done?`<button class="primary" onclick="exam()">Continuă simularea ${ex.n} (${fmt(ex.left)} rămase)</button>`:''}${ex&&ex.done?`<button onclick="exam()">Vezi rezultatul: simularea ${ex.n}</button>`:''}
+ ${SIMS.map(n=>`<button onclick="newExam(${n})">Simularea ${n}</button>`).join('')}
+ <button onclick="newExam('aleatorie')">Simulare aleatorie</button></div></div>`;
  $('#chap').value=chap;
 }
 function resetAll(){if(confirm('Ștergi toate răspunsurile din antrenament?')){prog={};store(KEY,prog);home()}}
@@ -98,27 +122,27 @@ function start(m){
  timed=$('#timed').checked;let l=pool().map(q=>q.id);
  if(m=='wrong')l=l.filter(i=>prog[i]&&!prog[i].ok);
  if(m=='new')l=l.filter(i=>!prog[i]);
- if(m=='shuffle')for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
+ if(m=='shuffle')shuf(l);
  mode='train';peek=0;queue=l;idx=0;sw=0;show();
 }
 function newExam(n){
  if(ex&&!ex.done&&!confirm(`Simularea ${ex.n} nu e predată. O abandonezi și începi alta?`))return;
- ex={n,ans:{},left:EXAM,idx:0,done:false};store(XKEY,ex);exam();
+ ex={n,ans:{},left:EXAM,idx:0,done:false,...(n=='aleatorie'?randomExam():{})};store(XKEY,ex);exam();
 }
-function exam(){mode='exam';timed=false;queue=examIds(ex.n);idx=ex.idx;show()}
+function exam(){mode='exam';timed=false;queue=examIds();idx=ex.idx;show()}
 function submit(auto){
  const blank=queue.filter(i=>!(ex.ans[i]||[]).length).length;
  if(!auto&&!confirm(`Predai lucrarea?${blank?' Ai '+blank+' grile fără răspuns.':''}`))return;
  ex.done=true;idx=ex.idx=0;store(XKEY,ex);show();
 }
 function examSummary(){
- const s=t=>queue.filter(i=>byId[i].type==t).reduce((a,i)=>a+points(byId[i],ex.ans[i]||[]),0),cs=s('single'),cm=s('multi'),c=comp(ex.n);
+ const s=t=>queue.filter(i=>byId[i].type==t).reduce((a,i)=>a+points(view(i),ex.ans[i]||[]),0),cs=s('single'),cm=s('multi'),c=comp(queue);
  return `<div class="note"><b>Simularea ${ex.n}: ${cs+cm} din ${c.max} de puncte</b> (${((cs+cm)/c.max*100).toFixed(1)}%) · CS ${cs}/${c.cs*4} · CM ${cm}/${c.cm*5} · timp folosit ${fmt(EXAM-ex.left)}. La concurs, pragul este 60% din punctajul maxim realizat pe domeniu.</div>`;
 }
 
 function show(){
  clearInterval(tick);paused=false;scrollTo(0,0);
- const q=byId[queue[idx]],exm=mode=='exam',saved=exm?ex.ans[q.id]:prog[q.id]?.k;
+ const q=view(queue[idx]),exm=mode=='exam',saved=exm?ex.ans[q.id]:prog[q.id]?.k;
  const done=exm?ex.done:!!prog[q.id]||peek==q.id;
  draft=[...(saved||[])];if(exm){ex.idx=idx;store(XKEY,ex)}
  $('#app').innerHTML=`<div class="top"><div class="in"><button onclick="home()">Acasă</button><span class="qn">Grila ${idx+1} din ${queue.length}</span><h1>${esc(exm&&!done?'Simularea '+ex.n:q.chapter)}</h1><span class="timer" id="t"></span></div>
@@ -137,7 +161,7 @@ function show(){
  else if(timed){if(!done){left=PACE;run()}}
  else{clock(sw);if(!done)tick=setInterval(()=>clock(++sw),1000)} // timpul stă cât e afișat răspunsul
 }
-function mapClass(i){const k=ex.ans[i]||[];if(!ex.done)return k.length?'an':'';const p=points(byId[i],k),m=byId[i].type=='single'?4:5;return p==m?'g5':p?'gp':'g0'}
+function mapClass(i){const k=ex.ans[i]||[];if(!ex.done)return k.length?'an':'';const p=points(view(i),k),m=byId[i].type=='single'?4:5;return p==m?'g5':p?'gp':'g0'}
 function clock(s){const e=$('#t');if(e){e.textContent='⏱ '+fmt(s);e.className='timer'+((timed&&s<=10)||(mode=='exam'&&!ex.done&&s<=600)?' low':'')}}
 function run(){clearInterval(tick);clock(left);tick=setInterval(()=>{left--;clock(left);if(left<=0)check(true)},1000)}
 function pause(){paused=!paused;$('#pz').textContent=paused?'▶ Continuă':'⏸ Pauză';if(paused)clearInterval(tick);else run();document.querySelectorAll('.wrap input').forEach(e=>e.disabled=paused);$('#chk').disabled=$('#rv').disabled=paused}

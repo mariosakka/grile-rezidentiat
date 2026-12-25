@@ -32,7 +32,7 @@ node tools/check.mjs
 - `answer`: cheile corecte, în ordine alfabetică.
 - `explanation`: 2–4 propoziții, fără referiri la literele variantelor, ca să rămână valabilă dacă le muți.
 - `page`: pagina din carte pe care se bazează grila.
-- `sim`: opțional, simularea din care face parte grila (1, 2 sau 3). Fără el, grila apare doar la antrenament.
+- `sim`: opțional, simularea din care face parte grila (1, 2 sau 3). Fără el, grila apare la antrenament și poate fi aleasă în simulările aleatorii.
 
 ## Corectarea unei grile
 
@@ -47,6 +47,8 @@ Progresul salvat nu se recalculează: cine a rezolvat deja grila vede rezultatul
 Pune grilele noi lângă cele din același capitol, cu un `id` nefolosit, după [regulile pentru grile](REGULI-GRILE.md). Nu schimba `sim` la grilele existente: ai modifica simulările deja începute de utilizatori.
 
 Formatul oficial al unei simulări este de 50 CS + 150 CM (maximum 950 de puncte). Site-ul calculează singur totalul din grilele existente.
+
+Simularea aleatorie ia tiparul uneia dintre cele 3 simulări fixe (câte CS și CM din fiecare capitol) și trage la întâmplare alte grile din aceleași capitole. Variantele se amestecă, deci o explicație nu are voie să pomenească litere („varianta B”).
 
 ## Publicare
 

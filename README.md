@@ -7,7 +7,7 @@ Grile cu complement simplu și complement multiplu, în stilul concursului de re
 ## Ce poți face
 
 - **Antrenament** pe toată materia, pe o carte sau pe un capitol: toate grilele, doar cele nerezolvate, doar cele greșite sau amestecate, opțional contra cronometru (72 de secunde pe grilă).
-- **Simulare de examen**: întâi complement simplu, apoi complement multiplu, 4 ore, cu punctaj la final.
+- **Simulare de examen**: întâi complement simplu, apoi complement multiplu, 4 ore, cu punctaj la final. Sunt 3 simulări fixe și una aleatorie, care alege de fiecare dată alte grile din toată banca și amestecă întrebările și variantele.
 
 Progresul se salvează doar în browserul tău. Dacă ștergi datele browserului sau schimbi dispozitivul, o iei de la zero.
 

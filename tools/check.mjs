@@ -24,6 +24,10 @@ ALL.forEach((q,n)=>{
     if(SOURCE.test(text))bad('pomenește sursa în enunț, variante sau explicație');
   }catch(e){bad('structură greșită: '+e.message)}
 });
+for(const n of [1,2,3]){ // tiparul simulărilor aleatorii vine de aici
+  const s=ALL.filter(q=>q.sim==n),cs=s.filter(q=>q.type=='single').length;
+  if(cs!=50||s.length!=200)errors.push(`simularea ${n}: ${cs} CS din ${s.length} grile, trebuie 50 din 200`);
+}
 if(!ALL.length)errors.push('nu există nicio grilă');
 console.log(errors.length?errors.join('\n'):`OK: ${ALL.length} grile`);
 process.exitCode=errors.length?1:0;
