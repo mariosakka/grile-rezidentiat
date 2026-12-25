@@ -43,6 +43,7 @@ select{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:2p
 .map button{padding:5px 0;font-size:14px;font-weight:400;border-color:var(--bd);color:var(--tx)}
 .map .an{background:#deecf9;border-color:var(--ac)}.map .cur{outline:3px solid var(--ac)}
 .map .g5{background:var(--okbg);border-color:var(--ok)}.map .gp{background:var(--warnbg);border-color:#f7c948}.map .g0{background:var(--badbg);border-color:var(--bad)}
+#fb{scroll-margin:110px 0 100px}
 @media(max-width:600px){body{font-size:16px}h2.q{font-size:19px}.wrap{padding:20px 14px 150px}.nav{padding:8px;gap:6px}.nav button{padding:8px 11px}.top .in{padding:8px 14px}.opt{padding:11px 12px}}
 </style></head><body>
 <div id="app"></div>
@@ -53,7 +54,7 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
 let prog=load(KEY)||{};           // antrenament: prog[id]={k:[chei],ok}
 let ex=load(XKEY);                // simulare: {n,ans:{id:[chei]},left,idx,done}
-let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw0=0,paused=false,chap='';
+let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw0=0,paused=false,chap='',peek=0; // peek = id-ul grilei cu răspunsul arătat fără rezolvare (nu intră în progres)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const same=(a,b)=>[...a].sort().join()==[...b].sort().join();
@@ -98,7 +99,7 @@ function start(m){
  if(m=='wrong')l=l.filter(i=>prog[i]&&!prog[i].ok);
  if(m=='new')l=l.filter(i=>!prog[i]);
  if(m=='shuffle')for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
- mode='train';queue=l;idx=0;sw0=Date.now();show();
+ mode='train';peek=0;queue=l;idx=0;sw0=Date.now();show();
 }
 function newExam(n){
  if(ex&&!ex.done&&!confirm(`Simularea ${ex.n} nu e predată. O abandonezi și începi alta?`))return;
@@ -118,17 +119,18 @@ function examSummary(){
 function show(){
  clearInterval(tick);paused=false;scrollTo(0,0);
  const q=byId[queue[idx]],exm=mode=='exam',saved=exm?ex.ans[q.id]:prog[q.id]?.k;
- const done=exm?ex.done:!!prog[q.id];
+ const done=exm?ex.done:!!prog[q.id]||peek==q.id;
  draft=[...(saved||[])];if(exm){ex.idx=idx;store(XKEY,ex)}
  $('#app').innerHTML=`<div class="top"><div class="in"><button onclick="home()">Acasă</button><span class="qn">Grila ${idx+1} din ${queue.length}</span><h1>${esc(exm&&!done?'Simularea '+ex.n:q.chapter)}</h1><span class="timer" id="t"></span></div>
  <div class="bar"><i style="width:${(idx+1)/queue.length*100}%"></i></div></div>
  <div class="wrap">${exm&&done?examSummary():''}<span class="tag">${q.type=='single'?'Complement simplu':'Complement multiplu'}</span>
  <h2 class="q">${esc(q.question)}</h2><p class="hint">${q.type=='single'?'Un singur răspuns corect.':'2–4 răspunsuri corecte.'} · grila nr. ${q.id}</p>
  ${q.options.map(o=>`<label class="opt" id="o${o.key}"><input type="${q.type=='multi'?'checkbox':'radio'}" name="a" value="${o.key}" ${draft.includes(o.key)?'checked':''} ${done?'disabled':''} onchange="pick()"><span><b>${o.key}.</b> ${esc(o.text)}</span></label>`).join('')}
+ ${exm||done?'':'<button id="rv" onclick="reveal()">Arată răspunsul</button>'}
  <div id="fb" aria-live="polite"></div>${exm?`<div class="map">${queue.map((i,n)=>`<button class="${mapClass(i)} ${n==idx?'cur':''}" onclick="go(${n}-idx)">${n+1}</button>`).join('')}</div>`:''}</div>
  <div class="nav"><button onclick="go(-1)" ${idx?'':'disabled'}>← Înapoi</button>
  ${exm?(done?'':'<button class="primary" onclick="submit()">Predă lucrarea</button>')
-  :`${done?'<button onclick="resetQ()">↺ Reia grila</button>':''}${timed&&!done?'<button id="pz" onclick="pause()">⏸ Pauză</button>':''}<button class="primary" id="chk" onclick="check()" ${done?'disabled':''}>Verifică</button>`}
+  :`${done?'<button onclick="resetQ()">↺ Reia grila</button>':''}${timed&&!done?'<button id="pz" onclick="pause()">⏸ Pauză</button>':''}${done?'':'<button class="primary" id="chk" onclick="check()">Verifică</button>'}`}
  <button onclick="go(1)" ${idx<queue.length-1?'':'disabled'}>Înainte →</button></div>`;
  if(done)feedback(q,draft);
  if(exm){clock(ex.left);if(!done)tick=setInterval(()=>{ex.left--;clock(ex.left);if(ex.left%5==0)store(XKEY,ex);if(ex.left<=0)submit(true)},1000)}
@@ -138,13 +140,14 @@ function show(){
 function mapClass(i){const k=ex.ans[i]||[];if(!ex.done)return k.length?'an':'';const p=points(byId[i],k),m=byId[i].type=='single'?4:5;return p==m?'g5':p?'gp':'g0'}
 function clock(s){const e=$('#t');if(e){e.textContent='⏱ '+fmt(s);e.className='timer'+((timed&&s<=10)||(mode=='exam'&&!ex.done&&s<=600)?' low':'')}}
 function run(){clearInterval(tick);clock(left);tick=setInterval(()=>{left--;clock(left);if(left<=0)check(true)},1000)}
-function pause(){paused=!paused;$('#pz').textContent=paused?'▶ Continuă':'⏸ Pauză';if(paused)clearInterval(tick);else run();document.querySelectorAll('.wrap input').forEach(e=>e.disabled=paused);$('#chk').disabled=paused}
+function pause(){paused=!paused;$('#pz').textContent=paused?'▶ Continuă':'⏸ Pauză';if(paused)clearInterval(tick);else run();document.querySelectorAll('.wrap input').forEach(e=>e.disabled=paused);$('#chk').disabled=$('#rv').disabled=paused}
 function pick(){
  draft=[...document.querySelectorAll('input[name=a]:checked')].map(e=>e.value);
  if(mode=='exam'){const i=queue[idx];if(draft.length)ex.ans[i]=draft;else delete ex.ans[i];store(XKEY,ex);const b=document.querySelectorAll('.map button')[idx];b.className=mapClass(i)+' cur'}
 }
-function go(d){idx+=d;show()}
-function resetQ(){delete prog[queue[idx]];store(KEY,prog);show()}
+function go(d){peek=0;idx+=d;show()}
+function reveal(){peek=queue[idx];show();$('#fb').scrollIntoView({block:'nearest'})}
+function resetQ(){peek=0;delete prog[queue[idx]];store(KEY,prog);show()}
 function check(timeout){
  const q=byId[queue[idx]];
  if(!timeout&&!draft.length){$('#fb').innerHTML='<p class="note">Alege cel puțin o variantă.</p>';return}
@@ -154,9 +157,9 @@ function check(timeout){
  $('#fb').scrollIntoView({block:'nearest'});
 }
 function feedback(q,k){
- const ok=same(k,q.answer),p=points(q,k),max=q.type=='single'?4:5,annul=q.type=='multi'&&(k.length<2||k.length>4);
+ const seen=mode=='train'&&!prog[q.id],ok=seen||same(k,q.answer),p=points(q,k),max=q.type=='single'?4:5,annul=!seen&&q.type=='multi'&&(k.length<2||k.length>4);
  q.options.forEach(o=>{const e=$('#o'+o.key);if(q.answer.includes(o.key))e.classList.add('ok');else if(k.includes(o.key))e.classList.add('bad')});
- $('#fb').innerHTML=`<div class="result${ok?'':' bad'}"><h3 class="${ok?'ok':'bad'}">${ok?'✓ Corect':'✕ Greșit'} · ${p} din ${max} puncte</h3>
+ $('#fb').innerHTML=`<div class="result${ok?'':' bad'}"><h3 class="${ok?'ok':'bad'}">${seen?'Răspuns corect: '+q.answer.join(', '):(ok?'✓ Corect':'✕ Greșit')+` · ${p} din ${max} puncte`}</h3>
  ${annul?'<p>Grilă anulată: la complement multiplu se marchează între 2 și 4 variante.</p>':''}
  ${ok?'':`<p><b>Răspuns corect: ${q.answer.join(', ')}</b></p>`}${q.explanation?`<h4>Explicație</h4><p>${esc(q.explanation)}</p><h4>Sursă</h4><p>${esc(q.book)}, ${esc(q.chapter)}, p. ${q.page}</p>`:''}</div>`;
 }

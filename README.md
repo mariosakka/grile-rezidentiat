@@ -11,6 +11,10 @@ Grile cu complement simplu și complement multiplu, în stilul concursului de re
 
 Progresul se salvează doar în browserul tău. Dacă ștergi datele browserului sau schimbi dispozitivul, o iei de la zero.
 
+Butonul „Arată răspunsul” afișează direct varianta corectă și explicația, fără să conteze la statistici: grila rămâne nerezolvată.
+
+După fiecare răspuns din antrenament apar varianta corectă, explicația și pagina din carte. La simulare apar după predarea lucrării.
+
 ## Punctaj
 
 | Tip | Răspunsuri corecte | Punctaj |

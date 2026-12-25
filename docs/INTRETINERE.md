@@ -22,19 +22,22 @@ node tools/check.mjs
 
 ```json
 {"id":101,"type":"single","book":"...","chapter":"...","question":"...",
- "options":[{"key":"A","text":"..."}, "... până la E"],"answer":["C"],"sim":1}
+ "options":[{"key":"A","text":"..."}, "... până la E"],"answer":["C"],
+ "explanation":"...","page":154,"sim":1}
 ```
 
 - `id`: număr unic și **permanent**. Progresul utilizatorilor este legat de el: nu renumerota și nu refolosi numărul unei grile șterse.
 - `type`: `single` (complement simplu) sau `multi` (complement multiplu).
 - `book` și `chapter`: scrise identic cu cele existente, altfel apare un capitol nou în listă.
 - `answer`: cheile corecte, în ordine alfabetică.
+- `explanation`: 2–4 propoziții, fără referiri la literele variantelor, ca să rămână valabilă dacă le muți.
+- `page`: pagina din carte pe care se bazează grila.
 - `sim`: opțional, simularea din care face parte grila (1, 2 sau 3). Fără el, grila apare doar la antrenament.
 
 ## Corectarea unei grile
 
 1. Caută în `questions.js` numărul grilei, de exemplu `"id":101,`.
-2. Verifică în carte și în erată, apoi modifică rândul. Dacă muți variantele, actualizează și `answer`.
+2. Verifică în carte și în erată, apoi modifică rândul. Dacă muți variantele, actualizează și `answer`. Explicația trebuie să se potrivească cu răspunsul final.
 3. Rulează `node tools/check.mjs` și încearcă grila în browser.
 
 Progresul salvat nu se recalculează: cine a rezolvat deja grila vede rezultatul vechi la statistici până o reia.
