@@ -61,6 +61,7 @@ Verificarea automată doar semnalează problemele, nu oprește publicarea. Lucre
 ## Nu schimba fără motiv
 
 - Cheile `rezi-progres` și `rezi-simulare` din `index.html`: progresul utilizatorilor s-ar pierde.
+- Culorile din CSS: schimbă-le doar prin variabilele din `:root` (tema luminoasă) și `[data-theme=dark]` (tema întunecată). O culoare scrisă direct într-o regulă strică una dintre teme.
 - Funcția `points`: aplică punctajul oficial și are un exemplu de control care apare în consolă dacă nu mai corespunde.
 
 ## La o nouă bibliografie sau erată
