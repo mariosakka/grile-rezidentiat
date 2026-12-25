@@ -74,7 +74,7 @@ const pool=()=>ALL.filter(q=>!chap||(chap.startsWith('#')?q.book==chap.slice(1):
 function home(){
  clearInterval(tick);mode='';queue=[];
  const p=pool(),done=p.filter(q=>prog[q.id]),wrong=done.filter(q=>!prog[q.id].ok).length;
- const books=[...new Set(ALL.map(q=>q.book))],sims=[...new Set(ALL.map(q=>q.sim))].sort();
+ const books=[...new Set(ALL.map(q=>q.book))],sims=[...new Set(ALL.map(q=>q.sim).filter(Boolean))].sort();
  $('#app').innerHTML=`<div class="wrap home"><h2>${esc(document.title)}</h2>
  <p class="stat">${ALL.length} de grile · ${ALL.filter(q=>q.type=='single').length} complement simplu · ${ALL.filter(q=>q.type=='multi').length} complement multiplu</p>
  <h3>Antrenament</h3>
@@ -123,7 +123,7 @@ function show(){
  $('#app').innerHTML=`<div class="top"><div class="in"><button onclick="home()">Acasă</button><span class="qn">Grila ${idx+1} din ${queue.length}</span><h1>${esc(exm&&!done?'Simularea '+ex.n:q.chapter)}</h1><span class="timer" id="t"></span></div>
  <div class="bar"><i style="width:${(idx+1)/queue.length*100}%"></i></div></div>
  <div class="wrap">${exm&&done?examSummary():''}<span class="tag">${q.type=='single'?'Complement simplu':'Complement multiplu'}</span>
- <h2 class="q">${esc(q.question)}</h2><p class="hint">${q.type=='single'?'Un singur răspuns corect.':'2–4 răspunsuri corecte.'}</p>
+ <h2 class="q">${esc(q.question)}</h2><p class="hint">${q.type=='single'?'Un singur răspuns corect.':'2–4 răspunsuri corecte.'} · grila nr. ${q.id}</p>
  ${q.options.map(o=>`<label class="opt" id="o${o.key}"><input type="${q.type=='multi'?'checkbox':'radio'}" name="a" value="${o.key}" ${draft.includes(o.key)?'checked':''} ${done?'disabled':''} onchange="pick()"><span><b>${o.key}.</b> ${esc(o.text)}</span></label>`).join('')}
  <div id="fb" aria-live="polite"></div>${exm?`<div class="map">${queue.map((i,n)=>`<button class="${mapClass(i)} ${n==idx?'cur':''}" onclick="go(${n}-idx)">${n+1}</button>`).join('')}</div>`:''}</div>
  <div class="nav"><button onclick="go(-1)" ${idx?'':'disabled'}>← Înapoi</button>

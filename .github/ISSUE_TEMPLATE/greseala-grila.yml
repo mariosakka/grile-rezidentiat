@@ -1,0 +1,22 @@
+name: Greșeală într-o grilă
+description: Răspuns greșit, variantă discutabilă sau formulare neclară
+title: "Grila nr. "
+body:
+  - type: input
+    id: numar
+    attributes:
+      label: Numărul grilei
+      description: Apare sub enunț, de exemplu „grila nr. 101”.
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Ce este greșit și care ar fi răspunsul corect
+    validations:
+      required: true
+  - type: input
+    id: sursa
+    attributes:
+      label: Cartea și pagina
+      description: Nu atașa pagini scanate.
