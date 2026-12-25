@@ -43,7 +43,7 @@ select{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:2p
 .map button{padding:5px 0;font-size:14px;font-weight:400;border-color:var(--bd);color:var(--tx)}
 .map .an{background:#deecf9;border-color:var(--ac)}.map .cur{outline:3px solid var(--ac)}
 .map .g5{background:var(--okbg);border-color:var(--ok)}.map .gp{background:var(--warnbg);border-color:#f7c948}.map .g0{background:var(--badbg);border-color:var(--bad)}
-#fb{scroll-margin:110px 0 100px}
+#fb{scroll-margin:150px 0 100px}
 @media(max-width:600px){body{font-size:16px}h2.q{font-size:19px}.wrap{padding:20px 14px 150px}.nav{padding:8px;gap:6px}.nav button{padding:8px 11px}.top .in{padding:8px 14px}.opt{padding:11px 12px}}
 </style></head><body>
 <div id="app"></div>
@@ -146,7 +146,8 @@ function pick(){
  if(mode=='exam'){const i=queue[idx];if(draft.length)ex.ans[i]=draft;else delete ex.ans[i];store(XKEY,ex);const b=document.querySelectorAll('.map button')[idx];b.className=mapClass(i)+' cur'}
 }
 function go(d){peek=0;idx+=d;show()}
-function reveal(){peek=queue[idx];show();if(timed)clock(left);$('#fb').scrollIntoView({block:'nearest'})}
+function reveal(){peek=queue[idx];show();if(timed)clock(left);toFeedback()}
+function toFeedback(){const e=$('#fb');e.scrollIntoView({block:e.offsetHeight>innerHeight-260?'start':'nearest'})} // un panou mai înalt decât spațiul liber începe de la titlu
 function resetQ(){peek=0;delete prog[queue[idx]];store(KEY,prog);show()}
 function check(timeout){
  const q=byId[queue[idx]];
@@ -154,7 +155,7 @@ function check(timeout){
  prog[q.id]={k:draft,ok:same(draft,q.answer)};store(KEY,prog);show();if(timed)clock(left);
  if(timeout)$('#fb').insertAdjacentHTML('afterbegin','<p class="note">⏱ Timpul a expirat.</p>');
  if(queue.every(i=>prog[i])){const r=queue.filter(i=>prog[i].ok).length;$('#fb').insertAdjacentHTML('afterbegin',`<p class="note">🏁 Ai terminat: ${r} corecte din ${queue.length}.</p>`)}
- $('#fb').scrollIntoView({block:'nearest'});
+ toFeedback();
 }
 function feedback(q,k){
  const seen=mode=='train'&&!prog[q.id],ok=seen||same(k,q.answer),p=points(q,k),max=q.type=='single'?4:5,annul=!seen&&q.type=='multi'&&(k.length<2||k.length>4);
