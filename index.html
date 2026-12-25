@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grile Rezidențiat – Medicină</title>
+<style>
+:root{--ac:#0078d4;--ac2:#106ebe;--tx:#323130;--mut:#605e5c;--bd:#8a8886;--lt:#edebe9;--bg:#faf9f8;--ok:#107c10;--okbg:#dff6dd;--bad:#a4262c;--badbg:#fde7e9;--warn:#8a5a00;--warnbg:#fff4ce}
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--tx);background:#fff}
+a{color:var(--ac)}
+.top{background:#fff;border-bottom:1px solid var(--lt);position:sticky;top:0;z-index:5}
+.top .in{max-width:1560px;margin:0 auto;padding:12px 28px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:17px;font-weight:600;margin:0;color:var(--mut)}
+.qn{font-weight:600}
+.bar{height:4px;background:var(--lt)}.bar>i{display:block;height:100%;background:var(--ac)}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 28px 110px}
+button{font:inherit;font-weight:600;padding:9px 22px;border:1px solid var(--ac);border-radius:2px;background:#fff;color:var(--ac);cursor:pointer}
+button:hover:not(:disabled){background:#eff6fc}
+button.primary{background:var(--ac);color:#fff}button.primary:hover:not(:disabled){background:var(--ac2)}
+button:disabled{opacity:.45;cursor:default}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--lt);padding:14px 28px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+h2.q{font-size:24px;line-height:1.4;font-weight:600;margin:0 0 20px;white-space:pre-wrap}
+.hint{color:var(--mut);margin:0 0 12px}
+.opt{display:flex;gap:14px;align-items:flex-start;padding:15px 20px;margin:10px 0;border:1px solid var(--bd);border-radius:2px;cursor:pointer;background:#fff}
+.opt:hover{background:#f3f2f1}
+.opt input{margin-top:7px;width:18px;height:18px;accent-color:var(--ac)}
+.opt:has(input:checked){border:2px solid var(--ac);padding:14px 19px;background:#eff6fc}
+.opt.ok,.opt.ok:has(input:checked){border:2px solid var(--ok);background:var(--okbg);padding:14px 19px}
+.opt.bad,.opt.bad:has(input:checked){border:2px solid var(--bad);background:var(--badbg);padding:14px 19px}
+.result{margin-top:24px;border:1px solid var(--lt);border-left:6px solid var(--ok);padding:18px 24px}
+.result.bad{border-left-color:var(--bad)}
+.result h3{margin:0 0 8px;font-size:22px}.result h3.ok{color:var(--ok)}.result h3.bad{color:var(--bad)}
+.result h4{margin:16px 0 4px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.result p{margin:4px 0;white-space:pre-wrap}
+.note{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-left:4px solid #f7c948;margin:0 0 20px;font-size:16px}
+.timer{font-weight:600;font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
+/* home */
+.home{text-align:center;min-height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center;padding-bottom:60px}.home h2{font-weight:600;font-size:32px;margin-top:0}
+.home .stat{color:var(--mut)}
+.home .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;justify-content:center}
+select{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:2px;background:#fff;max-width:100%}
+.home h3{margin:34px 0 4px;font-size:20px}
+.tag{display:inline-block;font-size:14px;font-weight:600;color:var(--ac);border:1px solid var(--ac);padding:2px 10px;margin-bottom:12px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:28px}
+.map button{padding:5px 0;font-size:14px;font-weight:400;border-color:var(--bd);color:var(--tx)}
+.map .an{background:#deecf9;border-color:var(--ac)}.map .cur{outline:3px solid var(--ac)}
+.map .g5{background:var(--okbg);border-color:var(--ok)}.map .gp{background:var(--warnbg);border-color:#f7c948}.map .g0{background:var(--badbg);border-color:var(--bad)}
+@media(max-width:600px){body{font-size:16px}h2.q{font-size:19px}.wrap{padding:20px 14px 150px}.nav{padding:8px;gap:6px}.nav button{padding:8px 11px}.top .in{padding:8px 14px}.opt{padding:11px 12px}}
+</style></head><body>
+<div id="app"></div>
+<script src="questions.js"></script>
+<script>
+const KEY='rezi-progres',XKEY='rezi-simulare',PACE=72,EXAM=4*3600; // 4 ore / 200 de grile = 72 s pe grilă
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+let prog=load(KEY)||{};           // antrenament: prog[id]={k:[chei],ok}
+let ex=load(XKEY);                // simulare: {n,ans:{id:[chei]},left,idx,done}
+let queue=[],idx=0,mode='',timed=false,left=0,tick=null,draft=[],sw0=0,paused=false,chap='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const same=(a,b)=>[...a].sort().join()==[...b].sort().join();
+const fmt=t=>{const z=n=>String(n).padStart(2,'0');return (t>=3600?Math.floor(t/3600)+':':'')+z(Math.floor(t%3600/60))+':'+z(Math.floor(t%60))};
+
+// Punctajul oficial: CS 4p; CM câte 1p pentru fiecare variantă tratată corect; CM cu <2 sau >4 marcate = anulată.
+function points(q,k){
+ if(q.type=='single')return k.length==1&&k[0]==q.answer[0]?4:0;
+ if(k.length<2||k.length>4)return 0;
+ return q.options.filter(o=>k.includes(o.key)==q.answer.includes(o.key)).length;
+}
+console.assert(points({type:'multi',answer:['A','C'],options:[...'ABCDE'].map(key=>({key}))},['A','B'])==3,'exemplul din instrucțiunile oficiale: AC corect, AB marcat = 3p');
+
+const examIds=n=>ALL.filter(q=>q.sim==n).sort((a,b)=>(a.type=='multi')-(b.type=='multi')||a.id-b.id).map(q=>q.id);
+const comp=n=>{const s=ALL.filter(q=>q.sim==n),cs=s.filter(q=>q.type=='single').length,cm=s.length-cs;return {cs,cm,max:cs*4+cm*5}};
+const pool=()=>ALL.filter(q=>!chap||(chap.startsWith('#')?q.book==chap.slice(1):q.book+'|'+q.chapter==chap));
+
+function home(){
+ clearInterval(tick);mode='';queue=[];
+ const p=pool(),done=p.filter(q=>prog[q.id]),wrong=done.filter(q=>!prog[q.id].ok).length;
+ const books=[...new Set(ALL.map(q=>q.book))],sims=[...new Set(ALL.map(q=>q.sim))].sort();
+ $('#app').innerHTML=`<div class="wrap home"><h2>${esc(document.title)}</h2>
+ <p class="stat">${ALL.length} de grile · ${ALL.filter(q=>q.type=='single').length} complement simplu · ${ALL.filter(q=>q.type=='multi').length} complement multiplu</p>
+ <h3>Antrenament</h3>
+ <p><select id="chap" aria-label="Capitol" onchange="chap=this.value;home()"><option value="">Toate capitolele</option>${books.map(b=>`<optgroup label="${esc(b)}"><option value="#${esc(b)}">${esc(b)} – tot</option>${[...new Set(ALL.filter(q=>q.book==b).map(q=>q.chapter))].map(c=>`<option value="${esc(b+'|'+c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('')}</select></p>
+ <p class="stat">${p.length} grile · rezolvate ${done.length} · corecte ${done.length-wrong} · greșite ${wrong}</p>
+ <p><label><input type="checkbox" id="timed"> Contra cronometru (${PACE} s pe grilă, ritmul de la examen)</label></p>
+ <div class="btns"><button class="primary" onclick="start('all')">Toate</button>
+ <button onclick="start('new')" ${p.length>done.length?'':'disabled'}>Nerezolvate (${p.length-done.length})</button>
+ <button onclick="start('wrong')" ${wrong?'':'disabled'}>Doar greșite (${wrong})</button>
+ <button onclick="start('shuffle')">Amestecate</button>
+ <button onclick="resetAll()">Șterge progresul</button></div>
+ <h3>Simulare de examen</h3>
+ <p class="stat">${(c=>`${c.cs} CS + ${c.cm} CM · 4 ore · maximum ${c.max} de puncte`)(comp(sims[0]))} · răspunsurile se văd după predare</p>
+ <div class="btns">${ex&&!ex.done?`<button class="primary" onclick="exam()">Continuă simularea ${ex.n} (${fmt(ex.left)} rămase)</button>`:''}${ex&&ex.done?`<button onclick="exam()">Vezi rezultatul simulării ${ex.n}</button>`:''}
+ ${sims.map(n=>`<button onclick="newExam(${n})">Simularea ${n}</button>`).join('')}</div></div>`;
+ $('#chap').value=chap;
+}
+function resetAll(){if(confirm('Ștergi toate răspunsurile din antrenament?')){prog={};store(KEY,prog);home()}}
+function start(m){
+ timed=$('#timed').checked;let l=pool().map(q=>q.id);
+ if(m=='wrong')l=l.filter(i=>prog[i]&&!prog[i].ok);
+ if(m=='new')l=l.filter(i=>!prog[i]);
+ if(m=='shuffle')for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
+ mode='train';queue=l;idx=0;sw0=Date.now();show();
+}
+function newExam(n){
+ if(ex&&!ex.done&&!confirm(`Simularea ${ex.n} nu e predată. O abandonezi și începi alta?`))return;
+ ex={n,ans:{},left:EXAM,idx:0,done:false};store(XKEY,ex);exam();
+}
+function exam(){mode='exam';timed=false;queue=examIds(ex.n);idx=ex.idx;show()}
+function submit(auto){
+ const blank=queue.filter(i=>!(ex.ans[i]||[]).length).length;
+ if(!auto&&!confirm(`Predai lucrarea?${blank?' Ai '+blank+' grile fără răspuns.':''}`))return;
+ ex.done=true;idx=ex.idx=0;store(XKEY,ex);show();
+}
+function examSummary(){
+ const s=t=>queue.filter(i=>byId[i].type==t).reduce((a,i)=>a+points(byId[i],ex.ans[i]||[]),0),cs=s('single'),cm=s('multi'),c=comp(ex.n);
+ return `<div class="note"><b>Simularea ${ex.n}: ${cs+cm} din ${c.max} de puncte</b> (${((cs+cm)/c.max*100).toFixed(1)}%) · CS ${cs}/${c.cs*4} · CM ${cm}/${c.cm*5} · timp folosit ${fmt(EXAM-ex.left)}. La concurs, pragul este 60% din punctajul maxim realizat pe domeniu.</div>`;
+}
+
+function show(){
+ clearInterval(tick);paused=false;scrollTo(0,0);
+ const q=byId[queue[idx]],exm=mode=='exam',saved=exm?ex.ans[q.id]:prog[q.id]?.k;
+ const done=exm?ex.done:!!prog[q.id];
+ draft=[...(saved||[])];if(exm){ex.idx=idx;store(XKEY,ex)}
+ $('#app').innerHTML=`<div class="top"><div class="in"><button onclick="home()">Acasă</button><span class="qn">Grila ${idx+1} din ${queue.length}</span><h1>${esc(exm&&!done?'Simularea '+ex.n:q.chapter)}</h1><span class="timer" id="t"></span></div>
+ <div class="bar"><i style="width:${(idx+1)/queue.length*100}%"></i></div></div>
+ <div class="wrap">${exm&&done?examSummary():''}<span class="tag">${q.type=='single'?'Complement simplu':'Complement multiplu'}</span>
+ <h2 class="q">${esc(q.question)}</h2><p class="hint">${q.type=='single'?'Un singur răspuns corect.':'2–4 răspunsuri corecte.'}</p>
+ ${q.options.map(o=>`<label class="opt" id="o${o.key}"><input type="${q.type=='multi'?'checkbox':'radio'}" name="a" value="${o.key}" ${draft.includes(o.key)?'checked':''} ${done?'disabled':''} onchange="pick()"><span><b>${o.key}.</b> ${esc(o.text)}</span></label>`).join('')}
+ <div id="fb" aria-live="polite"></div>${exm?`<div class="map">${queue.map((i,n)=>`<button class="${mapClass(i)} ${n==idx?'cur':''}" onclick="go(${n}-idx)">${n+1}</button>`).join('')}</div>`:''}</div>
+ <div class="nav"><button onclick="go(-1)" ${idx?'':'disabled'}>← Înapoi</button>
+ ${exm?(done?'':'<button class="primary" onclick="submit()">Predă lucrarea</button>')
+  :`${done?'<button onclick="resetQ()">↺ Reia grila</button>':''}${timed&&!done?'<button id="pz" onclick="pause()">⏸ Pauză</button>':''}<button class="primary" id="chk" onclick="check()" ${done?'disabled':''}>Verifică</button>`}
+ <button onclick="go(1)" ${idx<queue.length-1?'':'disabled'}>Înainte →</button></div>`;
+ if(done)feedback(q,draft);
+ if(exm){clock(ex.left);if(!done)tick=setInterval(()=>{ex.left--;clock(ex.left);if(ex.left%5==0)store(XKEY,ex);if(ex.left<=0)submit(true)},1000)}
+ else if(timed){if(!done){left=PACE;run()}}
+ else{const f=()=>clock((Date.now()-sw0)/1000);f();tick=setInterval(f,1000)}
+}
+function mapClass(i){const k=ex.ans[i]||[];if(!ex.done)return k.length?'an':'';const p=points(byId[i],k),m=byId[i].type=='single'?4:5;return p==m?'g5':p?'gp':'g0'}
+function clock(s){const e=$('#t');if(e){e.textContent='⏱ '+fmt(s);e.className='timer'+((timed&&s<=10)||(mode=='exam'&&!ex.done&&s<=600)?' low':'')}}
+function run(){clearInterval(tick);clock(left);tick=setInterval(()=>{left--;clock(left);if(left<=0)check(true)},1000)}
+function pause(){paused=!paused;$('#pz').textContent=paused?'▶ Continuă':'⏸ Pauză';if(paused)clearInterval(tick);else run();document.querySelectorAll('.wrap input').forEach(e=>e.disabled=paused);$('#chk').disabled=paused}
+function pick(){
+ draft=[...document.querySelectorAll('input[name=a]:checked')].map(e=>e.value);
+ if(mode=='exam'){const i=queue[idx];if(draft.length)ex.ans[i]=draft;else delete ex.ans[i];store(XKEY,ex);const b=document.querySelectorAll('.map button')[idx];b.className=mapClass(i)+' cur'}
+}
+function go(d){idx+=d;show()}
+function resetQ(){delete prog[queue[idx]];store(KEY,prog);show()}
+function check(timeout){
+ const q=byId[queue[idx]];
+ if(!timeout&&!draft.length){$('#fb').innerHTML='<p class="note">Alege cel puțin o variantă.</p>';return}
+ prog[q.id]={k:draft,ok:same(draft,q.answer)};store(KEY,prog);show();
+ if(timeout)$('#fb').insertAdjacentHTML('afterbegin','<p class="note">⏱ Timpul a expirat.</p>');
+ if(queue.every(i=>prog[i])){const r=queue.filter(i=>prog[i].ok).length;$('#fb').insertAdjacentHTML('afterbegin',`<p class="note">🏁 Ai terminat: ${r} corecte din ${queue.length}.</p>`)}
+ $('#fb').scrollIntoView({block:'nearest'});
+}
+function feedback(q,k){
+ const ok=same(k,q.answer),p=points(q,k),max=q.type=='single'?4:5,annul=q.type=='multi'&&(k.length<2||k.length>4);
+ q.options.forEach(o=>{const e=$('#o'+o.key);if(q.answer.includes(o.key))e.classList.add('ok');else if(k.includes(o.key))e.classList.add('bad')});
+ $('#fb').innerHTML=`<div class="result${ok?'':' bad'}"><h3 class="${ok?'ok':'bad'}">${ok?'✓ Corect':'✕ Greșit'} · ${p} din ${max} puncte</h3>
+ ${annul?'<p>Grilă anulată: la complement multiplu se marchează între 2 și 4 variante.</p>':''}
+ ${ok?'':`<p><b>Răspuns corect: ${q.answer.join(', ')}</b></p>`}${q.explanation?`<h4>Explicație</h4><p>${esc(q.explanation)}</p><h4>Sursă</h4><p>${esc(q.book)}, ${esc(q.chapter)}, p. ${q.page}</p>`:''}</div>`;
+}
+document.addEventListener('keydown',e=>{if(!mode||e.target.type=='radio')return;if(e.key=='ArrowRight'&&idx<queue.length-1)go(1);if(e.key=='ArrowLeft'&&idx>0)go(-1)});
+home();
+</script></body></html>
