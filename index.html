@@ -83,10 +83,10 @@ h2.q{font-size:23px;line-height:1.4;font-weight:600;margin:0 0 8px;white-space:p
 #fb{scroll-margin:120px 0 100px}
 @media(max-width:820px){.home{padding-top:32px}.home h1{font-size:30px}.cols{grid-template-columns:1fr;gap:48px;margin-top:32px}}
 .pick summary u::after{content:"Alege capitolul"}.pick[open] summary u::after{content:"Închide"}
-.theme::after{content:"Temă întunecată"}[data-theme=dark] .theme::after{content:"Temă luminoasă"}button.theme{float:right;margin:8px 0 8px 20px}button.theme:hover{color:var(--ink)}@media(max-width:600px){button.theme{float:none;display:block;margin:0 0 10px}}
+.theme{float:right;margin:10px 0 10px 24px}@media(max-width:600px){.theme{float:none;margin:0 0 20px}}
 </style>
 <script>const root=document.documentElement,sysDark=matchMedia('(prefers-color-scheme:dark)');
-function theme(t){if(t)try{localStorage.setItem('rezi-tema',t)}catch(e){}else try{t=localStorage.getItem('rezi-tema')}catch(e){}root.dataset.theme=t||(sysDark.matches?'dark':'light')}
+function theme(t){if(t)try{localStorage.setItem('rezi-tema',t)}catch(e){}else try{t=localStorage.getItem('rezi-tema')}catch(e){}root.dataset.theme=t||(sysDark.matches?'dark':'light');const c=document.querySelector('#dark');if(c)c.checked=root.dataset.theme=='dark'}
 theme();sysDark.onchange=()=>theme();</script></head><body>
 <div id="app"></div>
 <script src="questions.js"></script>
@@ -134,7 +134,7 @@ function home(){
  clearInterval(tick);mode='';queue=[];
  const p=pool(),done=p.filter(q=>prog[q.id]).length,wrong=p.filter(q=>prog[q.id]&&!prog[q.id].ok).length,c=comp(simIds(SIMS[0]));
  const books=[...new Set(ALL.map(q=>q.book))],[book,chapter]=chap.replace('#','').split('|');
- $('#app').innerHTML=`<div class="wrap home"><button class="link theme" onclick="theme(root.dataset.theme=='dark'?'light':'dark')"></button><h1>${esc(document.title)}</h1>
+ $('#app').innerHTML=`<div class="wrap home"><label class="pill theme"><input type="checkbox" role="switch" id="dark" ${root.dataset.theme=='dark'?'checked':''} onchange="theme(this.checked?'dark':'light')"><span>Temă întunecată</span></label><h1>${esc(document.title)}</h1>
  <p class="stat">${ALL.length} de grile în stilul examenului: ${ALL.filter(q=>q.type=='single').length} cu complement simplu și ${ALL.filter(q=>q.type=='multi').length} cu complement multiplu.</p>
  <div class="cols"><section><h2>Antrenament</h2><p class="stat">Vezi răspunsul și explicația după fiecare grilă.</p>
  <details class="pick"><summary><b>${esc(chapter||book||'Toate capitolele')}</b><u></u>${strip(p)}<small>${done?`${done} rezolvate din ${p.length}, ${wrong} greșite`:`${p.length} de grile, niciuna rezolvată încă`}</small></summary>
